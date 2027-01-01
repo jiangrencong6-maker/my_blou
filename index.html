@@ -5,49 +5,237 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>星际躲避 · 小游戏</title>
   <style>
-    :root { --cyan:#63f3ff; --pink:#ff5d9e; --panel:rgba(8,14,35,.78); }
-    * { box-sizing: border-box; }
-    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#050816; color:#fff; font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
-    body { display:grid; place-items:center; }
-    #game { position:relative; width:min(100vw, 900px); height:min(100vh, 700px); overflow:hidden; background:radial-gradient(circle at 50% 15%, #182758 0, #0b1230 34%, #050816 76%); border:1px solid rgba(123,241,255,.25); box-shadow:0 0 50px rgba(30,150,255,.2); }
+    :root { --cyan:#63f3ff; --pink:#ff5d9e; --gold:#ffd76a; --panel:rgba(8,14,35,.84); --line:rgba(145,237,255,.22); --muted:#8fa4d0; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#040714; color:#fff; -webkit-tap-highlight-color:transparent; font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    body { display:grid; place-items:center; background:radial-gradient(900px 620px at 50% -12%, rgba(44,86,190,.34), transparent 62%), radial-gradient(760px 520px at 108% 112%, rgba(122,42,166,.2), transparent 60%), #040714; }
+    #game { position:relative; width:min(100vw, 900px); height:min(100vh, 700px); height:min(100dvh, 700px); overflow:hidden; user-select:none; -webkit-user-select:none; background:radial-gradient(circle at 50% 15%, #182758 0, #0b1230 34%, #050816 76%); border:1px solid rgba(123,241,255,.22); border-radius:20px; box-shadow:0 0 60px rgba(30,150,255,.18), 0 32px 90px rgba(0,0,0,.6); }
+    #game::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at center, transparent 60%, rgba(2,5,18,.38) 100%); }
     canvas { display:block; width:100%; height:100%; touch-action:none; }
-    .hud { position:absolute; z-index:2; inset:16px 18px auto; display:flex; justify-content:space-between; gap:8px; pointer-events:none; }
-    .pill { padding:8px 11px; border:1px solid rgba(145,237,255,.28); border-radius:999px; background:rgba(5,10,28,.55); box-shadow:inset 0 0 18px rgba(81,218,255,.08); font-size:13px; letter-spacing:.04em; }
-    .pill b { color:var(--cyan); font-size:17px; }
-    .overlay { position:absolute; z-index:3; inset:0; display:grid; place-items:center; padding:24px; background:linear-gradient(rgba(2,5,20,.18),rgba(2,5,20,.72)); }
-    .card { width:min(92%, 430px); padding:32px 28px 26px; text-align:center; border:1px solid rgba(123,241,255,.35); border-radius:24px; background:var(--panel); box-shadow:0 18px 80px rgba(0,0,0,.4), inset 0 0 40px rgba(84,219,255,.07); backdrop-filter:blur(10px); }
-    h1 { margin:0 0 8px; font-size:clamp(28px, 7vw, 50px); letter-spacing:.08em; background:linear-gradient(100deg,var(--cyan),#fff,var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    p { margin:10px 0; color:#b9c8ec; line-height:1.7; }
-    .hint { font-size:13px; color:#8194c5; }
-    .difficulty-label { margin-top:16px; color:#9db4df; font-size:13px; }
-    .difficulty-picker { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:8px 0 4px; }
-    .difficulty-btn { margin:0; padding:10px 6px; border:1px solid rgba(145,237,255,.25); color:#aebfe5; background:rgba(19,35,75,.72); box-shadow:none; font-size:14px; letter-spacing:0; }
-    .difficulty-btn:hover { box-shadow:0 0 18px rgba(99,243,255,.2); }
-    .difficulty-btn.active { color:#04111d; border-color:var(--cyan); background:linear-gradient(100deg,var(--cyan),#b6fff8); box-shadow:0 0 20px rgba(99,243,255,.35); }
-    .difficulty-btn[data-difficulty="nightmare"].active { color:#210510; border-color:var(--pink); background:linear-gradient(100deg,var(--pink),#ffb36b); box-shadow:0 0 24px rgba(255,93,158,.5); }
-    #difficultyDescription { min-height:22px; margin:6px 0 0; }
-    .secondary { margin-top:10px; padding:10px 20px; color:#b9c8ec; border:1px solid rgba(145,237,255,.3); background:rgba(19,35,75,.8); box-shadow:none; font-size:13px; }
-    .secondary:hover { box-shadow:0 0 18px rgba(99,243,255,.2); }
-    button { margin-top:16px; border:0; border-radius:999px; padding:13px 30px; color:#04111d; font-size:16px; font-weight:800; letter-spacing:.08em; cursor:pointer; background:linear-gradient(100deg,var(--cyan),#b6fff8); box-shadow:0 0 25px rgba(99,243,255,.35); transition:transform .15s, box-shadow .15s; }
-    button:hover { transform:translateY(-2px) scale(1.03); box-shadow:0 0 35px rgba(99,243,255,.6); }
+
+    /* 游戏内 HUD */
+    .hud { position:absolute; z-index:2; top:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:stretch; gap:8px; pointer-events:none; }
+    .hud-group { display:flex; align-items:stretch; padding:4px 2px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(180deg, rgba(11,19,46,.84), rgba(5,9,24,.68)); box-shadow:0 8px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05); }
+    .hud-item { display:flex; flex-direction:column; justify-content:center; padding:2px 10px; min-width:0; }
+    .hud-item + .hud-item { border-left:1px solid rgba(145,237,255,.14); }
+    .hud-label { font-size:10px; line-height:1.2; letter-spacing:.14em; color:var(--muted); }
+    .hud-item b { font-size:16px; line-height:1.2; color:#eaf8ff; font-variant-numeric:tabular-nums; }
+    .hud-item #score { font-size:23px; color:var(--cyan); text-shadow:0 0 14px rgba(99,243,255,.5); }
+    .hud-item #best { color:#cfe3ff; }
+    .hud-item.gem-hud { flex-direction:row; align-items:center; gap:4px; }
+    .gem-ico { font-size:12px; line-height:1; filter:drop-shadow(0 0 6px rgba(255,215,106,.5)); }
+    .hud-item.gem-hud b { color:var(--gold); text-shadow:0 0 12px rgba(255,215,106,.4); }
+    .hud-item.lives-hud { align-items:center; }
+    .hud-item #lives { color:#ff7a9f; font-size:15px; letter-spacing:1px; text-shadow:0 0 10px rgba(255,93,158,.45); }
+
+    /* 浮动状态 */
+    .status-bar { position:absolute; z-index:2; left:14px; bottom:40px; display:flex; flex-wrap:wrap; gap:7px; pointer-events:none; }
+    .status-chip { padding:5px 11px; border-radius:999px; background:rgba(5,10,28,.78); border:1px solid rgba(145,237,255,.22); color:#cfe3ff; font-size:11px; letter-spacing:.04em; font-variant-numeric:tabular-nums; }
+    .status-chip.shield { color:#63f3ff; border-color:rgba(99,243,255,.5); box-shadow:0 0 14px rgba(99,243,255,.26), inset 0 0 10px rgba(99,243,255,.1); }
+    .status-chip.laser { color:#ffd76a; border-color:rgba(255,215,106,.5); box-shadow:0 0 14px rgba(255,215,106,.26), inset 0 0 10px rgba(255,215,106,.1); }
+    .status-chip.slow { color:#9fd8ff; border-color:rgba(159,216,255,.5); box-shadow:0 0 14px rgba(159,216,255,.26), inset 0 0 10px rgba(159,216,255,.1); }
+    .status-chip.magnet { color:#ff9d6b; border-color:rgba(255,157,107,.5); box-shadow:0 0 14px rgba(255,157,107,.26), inset 0 0 10px rgba(255,157,107,.1); }
+    .toast { position:absolute; z-index:4; left:50%; top:74px; transform:translate(-50%, -8px); padding:8px 16px; border-radius:999px; background:rgba(5,10,28,.86); border:1px solid rgba(145,237,255,.35); box-shadow:0 8px 26px rgba(0,0,0,.35); color:#e8f8ff; font-size:12px; letter-spacing:.04em; white-space:nowrap; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; }
+    .toast.show { opacity:1; transform:translate(-50%, 0); }
+    .touch-tip { position:absolute; z-index:2; bottom:12px; width:100%; text-align:center; color:rgba(200,220,255,.45); font-size:11px; letter-spacing:.06em; pointer-events:none; }
+
+    /* 弹层与卡片 */
+    .overlay { position:absolute; z-index:3; inset:0; display:grid; place-items:center; padding:18px; background:radial-gradient(circle at 50% 32%, rgba(10,20,52,.42), rgba(2,5,20,.8)); }
+    .card { position:relative; width:min(92%, 440px); max-height:96%; overflow-y:auto; padding:26px 24px 22px; text-align:center; border:1px solid rgba(123,241,255,.28); border-radius:24px; background:linear-gradient(180deg, rgba(12,22,54,.92), rgba(6,11,30,.88)); box-shadow:0 24px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 60px rgba(84,219,255,.05); backdrop-filter:blur(12px); }
+    .card::before { content:''; position:absolute; top:0; left:20%; right:20%; height:1px; background:linear-gradient(90deg, transparent, rgba(160,240,255,.75), transparent); }
+    .overlay:not(.hidden) .card { animation:card-in .26s ease-out both; }
+    @keyframes card-in { from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
+    .eyebrow { display:block; margin-bottom:5px; font-size:10px; letter-spacing:.42em; color:rgba(140,185,235,.72); }
+    h1 { margin:0 0 6px; font-size:clamp(30px, 7.2vw, 44px); font-weight:900; letter-spacing:.1em; background:linear-gradient(100deg,var(--cyan),#fff 48%,var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 18px rgba(99,243,255,.22)); }
+    p { margin:9px 0; color:#b9c8ec; line-height:1.7; }
+    .hint { font-size:12px; color:var(--muted); }
+    .tagline { margin:4px 0 0; font-size:13px; color:#a9bce6; letter-spacing:.03em; }
+
+    .shop-entry { margin:0; width:72px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:8px 6px; border:1px solid rgba(99,243,255,.34); border-radius:14px; background:linear-gradient(180deg, rgba(30,80,112,.55), rgba(11,28,58,.72)); color:#dff8ff; font-size:11px; font-weight:800; letter-spacing:.08em; box-shadow:0 0 18px rgba(99,243,255,.12), inset 0 1px 0 rgba(255,255,255,.08); }
+    .shop-entry .shop-ico { font-size:19px; line-height:1; }
+    .shop-entry:hover { transform:translateY(-1px); box-shadow:0 0 26px rgba(99,243,255,.32); }
+
+    .home-card { padding-top:20px; }
+    .home-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 13px; }
+    .home-gem-balance { display:flex; align-items:center; gap:6px; min-width:0; padding:8px 12px; border:1px solid rgba(255,226,122,.34); border-radius:999px; background:linear-gradient(180deg, rgba(57,47,13,.66), rgba(35,27,8,.54)); color:#ffe27a; box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 18px rgba(255,215,106,.08); }
+    .home-gem-icon { font-size:14px; line-height:1; filter:drop-shadow(0 0 6px rgba(255,215,106,.55)); }
+    .home-gem-label { font-size:11px; letter-spacing:.08em; color:#d8c77f; white-space:nowrap; }
+    .home-gem-value { color:#ffd15c; font-size:18px; line-height:1; font-variant-numeric:tabular-nums; text-shadow:0 0 12px rgba(255,215,106,.45); }
+    .home-toolbar .shop-entry { flex:0 0 auto; width:auto; min-width:88px; flex-direction:row; gap:6px; padding:9px 13px; }
+    .active-skill-strip { display:flex; align-items:center; justify-content:center; gap:8px; min-height:30px; margin:13px 0 0; padding:6px 10px; border:1px solid rgba(99,243,255,.14); border-radius:10px; background:rgba(8,18,46,.48); color:var(--muted); font-size:11px; }
+    .active-skill-label { color:#8fe9ff; letter-spacing:.04em; white-space:nowrap; }
+    .active-skill-strip b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#dcecff; font-size:11px; font-weight:700; }
+    .home-card .difficulty-label { margin-top:17px; }
+
+    /* 难度选择 */ { display:flex; align-items:center; gap:10px; margin-top:16px; color:var(--muted); font-size:10px; letter-spacing:.24em; }
+    .difficulty-label::before, .difficulty-label::after { content:''; flex:1; height:1px; background:linear-gradient(90deg, transparent, rgba(145,237,255,.26)); }
+    .difficulty-label::after { transform:scaleX(-1); }
+    .difficulty-picker { display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; margin:10px 0 0; }
+    .difficulty-btn { margin:0; padding:10px 4px; border:1px solid rgba(145,237,255,.18); border-radius:12px; color:#a9bce6; background:rgba(16,30,66,.66); box-shadow:none; font-size:14px; font-weight:700; letter-spacing:.02em; transition:transform .15s, box-shadow .15s, background .2s, color .2s, border-color .2s; }
+    .difficulty-btn:hover { transform:translateY(-1px); box-shadow:0 0 16px rgba(99,243,255,.16); }
+    .difficulty-btn.active { color:#04111d; border-color:var(--cyan); background:linear-gradient(100deg,var(--cyan),#b6fff8); box-shadow:0 0 20px rgba(99,243,255,.32); }
+    .difficulty-btn[data-difficulty="easy"].active { color:#052017; border-color:#7cf7b4; background:linear-gradient(100deg,#7cf7b4,#d8ffeb); box-shadow:0 0 18px rgba(124,247,180,.32); }
+    .difficulty-btn[data-difficulty="hard"].active { color:#2a1404; border-color:#ffb15c; background:linear-gradient(100deg,#ffb15c,#ffe3ad); box-shadow:0 0 18px rgba(255,177,92,.32); }
+    .difficulty-btn[data-difficulty="nightmare"].active { color:#26040f; border-color:var(--pink); background:linear-gradient(100deg,var(--pink),#ffb36b); box-shadow:0 0 22px rgba(255,93,158,.45); }
+    #difficultyDescription { min-height:18px; margin:8px 0 0; font-size:12px; }
+
+    /* 操作与技能提示 */
+    .tips { margin:14px 0 0; padding:9px 12px; text-align:left; border:1px dashed rgba(145,237,255,.16); border-radius:14px; background:rgba(6,12,32,.45); }
+    .tips p { margin:0; font-size:11.5px; line-height:1.85; color:var(--muted); }
+    .tip-k { display:inline-block; margin-right:6px; padding:1px 6px; border-radius:6px; background:rgba(99,243,255,.1); color:#8fe9ff; font-size:10px; letter-spacing:.1em; }
+
+    /* 通用按钮 */
+    button { margin-top:16px; border:0; border-radius:999px; padding:13px 30px; color:#04111d; font-size:16px; font-weight:900; letter-spacing:.1em; cursor:pointer; background:linear-gradient(100deg,var(--cyan),#b6fff8); box-shadow:0 0 25px rgba(99,243,255,.35); transition:transform .15s, box-shadow .15s; }
+    button:hover { transform:translateY(-2px) scale(1.02); box-shadow:0 0 35px rgba(99,243,255,.5); }
     button:active { transform:scale(.97); }
+    #startBtn, #restartBtn { position:relative; overflow:hidden; width:min(100%, 230px); padding:14px 28px; letter-spacing:.18em; }
+    #startBtn::after, #restartBtn::after { content:''; position:absolute; top:0; bottom:0; width:38%; left:-60%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); transform:skewX(-20deg); animation:btn-shine 3.2s ease-in-out infinite; pointer-events:none; }
+    @keyframes btn-shine { 0%, 55% { left:-60%; } 100% { left:130%; } }
+    .secondary { margin-top:10px; width:min(100%, 230px); padding:11px 22px; color:#b9c8ec; border:1px solid rgba(145,237,255,.28); background:rgba(19,35,75,.72); box-shadow:none; font-size:13px; font-weight:700; letter-spacing:.08em; }
+    .secondary:hover { box-shadow:0 0 18px rgba(99,243,255,.2); }
+
+    /* 结算 */
+    .over-diff { margin:4px 0 0; font-size:11px; color:var(--muted); letter-spacing:.12em; }
+    .final-score { width:min(100%, 240px); margin:14px auto 2px; padding:12px 18px 13px; border:1px solid rgba(99,243,255,.22); border-radius:18px; background:linear-gradient(180deg, rgba(14,28,64,.7), rgba(8,16,40,.62)); }
+    .final-score span { display:block; font-size:10px; letter-spacing:.24em; color:var(--muted); }
+    .final-score strong { display:block; margin-top:4px; font-size:34px; line-height:1.1; color:var(--cyan); text-shadow:0 0 22px rgba(99,243,255,.45); font-variant-numeric:tabular-nums; }
+    #recordText { min-height:18px; margin:8px 0 2px; }
+
+    /* 技能商店 */
+    .shop-card { width:min(94%, 520px); padding-bottom:20px; }
+    .shop-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; text-align:left; }
+    .shop-head h1 { margin:0; font-size:clamp(24px, 6vw, 34px); }
+    .shop-head .eyebrow { margin-bottom:4px; }
+    .shop-balance { display:flex; align-items:center; gap:5px; padding:7px 12px; border:1px solid rgba(255,226,122,.34); border-radius:999px; background:rgba(45,38,10,.5); color:#ffe27a; font-size:10px; letter-spacing:.1em; white-space:nowrap; }
+    .shop-balance b { font-size:17px; color:#ffd15c; text-shadow:0 0 12px rgba(255,215,106,.4); font-variant-numeric:tabular-nums; }
+    .shop-sub { margin:7px 0 0; text-align:left; font-size:12px; color:var(--muted); }
+    .skill-list { display:flex; flex-direction:column; gap:10px; margin:13px 0 0; text-align:left; }
+    .skill-card { position:relative; display:grid; grid-template-columns:48px minmax(0, 1fr) auto; gap:12px; align-items:center; min-height:78px; padding:12px; border:1px solid rgba(145,237,255,.16); border-radius:18px; background:linear-gradient(180deg, rgba(16,28,62,.74), rgba(9,16,40,.74)); transition:border-color .2s, box-shadow .2s, transform .2s; }
+    .skill-card:hover { transform:translateY(-1px); border-color:rgba(145,237,255,.34); }
+    .skill-card.active { border-color:rgba(99,243,255,.66); box-shadow:0 0 0 1px rgba(99,243,255,.16), 0 0 24px rgba(99,243,255,.13), inset 0 0 26px rgba(99,243,255,.05); }
+    .skill-card.locked { opacity:.82; }
+    .skill-icon { width:48px; height:48px; display:grid; place-items:center; border:1px solid rgba(99,243,255,.24); border-radius:15px; background:radial-gradient(circle at 35% 25%, rgba(99,243,255,.2), rgba(99,243,255,.04) 72%); font-size:25px; filter:drop-shadow(0 0 7px rgba(99,243,255,.35)); }
+    .skill-icon.laser { border-color:rgba(255,215,106,.35); background:radial-gradient(circle at 35% 25%, rgba(255,215,106,.2), rgba(255,215,106,.04) 72%); }
+    .skill-icon.shield { border-color:rgba(99,243,255,.35); background:radial-gradient(circle at 35% 25%, rgba(99,243,255,.2), rgba(99,243,255,.04) 72%); }
+    .skill-icon.slow { border-color:rgba(159,216,255,.35); background:radial-gradient(circle at 35% 25%, rgba(159,216,255,.2), rgba(159,216,255,.04) 72%); }
+    .skill-icon.magnet { border-color:rgba(255,157,107,.35); background:radial-gradient(circle at 35% 25%, rgba(255,157,107,.2), rgba(255,157,107,.04) 72%); }
+    .skill-icon.bomb { border-color:rgba(255,209,92,.35); background:radial-gradient(circle at 35% 25%, rgba(255,209,92,.2), rgba(255,209,92,.04) 72%); }
+    .skill-info { min-width:0; align-self:center; display:flex; flex-direction:column; justify-content:center; }
+    .skill-info h3 { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 0 3px; font-size:14px; color:#eef9ff; }
+    .skill-level { padding:1px 6px; border:1px solid rgba(99,243,255,.28); border-radius:999px; background:rgba(99,243,255,.1); color:#8fe9ff; font-size:9.5px; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+    .skill-info p { margin:0; font-size:11.5px; line-height:1.55; color:var(--muted); }
+    .skill-info .skill-stat { color:#b9c8ec; }
+    .skill-info .skill-next { margin-top:2px; font-size:10.5px; color:#7f93bf; }
+    .skill-meta { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:5px; }
+    .skill-price { color:var(--gold); font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .skill-price.short { color:#ff95a6; }
+    .skill-buy { margin:0; min-width:60px; padding:8px 12px; border-radius:999px; font-size:11.5px; font-weight:800; letter-spacing:.02em; white-space:nowrap; }
+    .skill-buy.equip { color:#dff8ff; border:1px solid rgba(99,243,255,.42); background:rgba(99,243,255,.12); box-shadow:0 0 14px rgba(99,243,255,.12); }
+    .skill-buy.upgrade { color:#04111d; background:linear-gradient(100deg,var(--gold),#fff0b8); box-shadow:0 0 14px rgba(255,215,106,.24); }
+    .skill-buy.upgrade:hover { box-shadow:0 0 20px rgba(255,215,106,.4); }
+    .skill-buy.unaffordable { color:#ff9faf; border:1px solid rgba(255,120,150,.3); background:rgba(70,30,45,.55); box-shadow:none; }
+    .skill-buy.unaffordable:hover { transform:none; box-shadow:none; }
+    .skill-buy.equipped { color:#8fe9ff; border:1px solid rgba(99,243,255,.26); background:transparent; box-shadow:none; }
+    .skill-state { color:#8fe9ff; font-size:10px; letter-spacing:.04em; white-space:nowrap; }
+    .skill-buy:disabled { opacity:.7; cursor:default; transform:none; box-shadow:none; }
+    .skill-buy:disabled:hover { transform:none; box-shadow:none; }
+    .shop-tip { margin:12px 0 0; font-size:11px; }
+    #closeShopBtn { margin-top:12px; }
+
     .hidden { display:none; }
-    .touch-tip { position:absolute; z-index:2; bottom:13px; width:100%; text-align:center; color:rgba(200,220,255,.55); font-size:12px; pointer-events:none; }
+
+    @media (max-width:420px) {
+      .hud { top:10px; left:10px; right:10px; }
+      .hud-item { padding:2px 7px; }
+      .hud-label { font-size:9px; letter-spacing:.08em; }
+      .hud-item #score { font-size:20px; }
+      .hud-item b { font-size:14px; }
+      .hud-item #lives { font-size:13px; }
+      .home-toolbar { gap:8px; }
+      .home-gem-balance { padding:7px 10px; gap:5px; }
+      .home-gem-label { font-size:10px; }
+      .home-gem-value { font-size:16px; }
+      .home-toolbar .shop-entry { min-width:78px; padding:8px 9px; font-size:10px; }
+      .active-skill-strip { margin-top:11px; }
+      .skill-card { grid-template-columns:44px minmax(0, 1fr) auto; gap:10px; padding:11px 10px; }
+      .skill-icon { width:44px; height:44px; font-size:23px; }
+      .skill-info p { font-size:11px; }
+    }
+    @media (max-width:350px) {
+      .shop-entry { width:auto; min-width:62px; }
+      .home-toolbar .shop-entry { min-width:72px; padding-left:7px; padding-right:7px; }
+      .home-gem-label { display:none; }
+      .home-gem-balance { padding:7px 9px; }
+      .active-skill-strip { gap:5px; }
+      .dock-row { font-size:11px; gap:6px; }
+      .dock-row b { font-size:12px; }
+      .dock-row .gem-value { font-size:14px; }
+      .skill-card { grid-template-columns:40px minmax(0, 1fr) auto; gap:8px; padding:10px 9px; }
+      .skill-icon { width:40px; height:40px; font-size:21px; }
+      .skill-info h3 { font-size:13px; }
+      .skill-info p { font-size:10px; }
+      .skill-buy { min-width:52px; padding:7px 9px; font-size:10.5px; }
+      .skill-price { font-size:10px; }
+    }
+    @media (max-height:640px) {
+      .card { padding-top:20px; padding-bottom:18px; }
+      .tips { display:none; }
+      .shop-tip { display:none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #startBtn::after, #restartBtn::after { display:none; }
+      .overlay:not(.hidden) .card { animation:none; }
+    }
   </style>
 </head>
 <body>
   <main id="game" aria-label="星际躲避小游戏">
     <canvas id="canvas"></canvas>
     <div class="hud">
-      <div class="pill">得分 <b id="score">0</b></div>
-      <div class="pill">生命 <b id="lives">❤❤❤</b></div>
-      <div class="pill">最高 <b id="best">0</b></div>
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">得分</span>
+          <b id="score">0</b>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">最高</span>
+          <b id="best">0</b>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-item gem-hud">
+          <span class="gem-ico">💎</span>
+          <b id="gemCount">0</b>
+        </div>
+        <div class="hud-item lives-hud">
+          <b id="lives">❤❤❤</b>
+        </div>
+      </div>
     </div>
+    <div id="statusBar" class="status-bar">
+      <span id="shieldStatus" class="status-chip shield hidden">🛡 护盾</span>
+      <span id="laserStatus" class="status-chip laser hidden">⚡ 激光 0.0s</span>
+      <span id="slowStatus" class="status-chip slow hidden">❄ 缓速 0.0s</span>
+      <span id="magnetStatus" class="status-chip magnet hidden">🧲 磁力 0.0s</span>
+    </div>
+    <div id="toast" class="toast"></div>
     <div id="startOverlay" class="overlay">
-      <section class="card">
+      <section class="card home-card">
+        <div class="home-toolbar">
+          <div class="home-gem-balance" aria-label="晶石余额">
+            <span class="home-gem-icon">💎</span>
+            <span class="home-gem-label">晶石余额</span>
+            <b id="homeGems" class="home-gem-value">0</b>
+          </div>
+          <button id="shopBtn" class="shop-entry" aria-label="打开技能商店"><span class="shop-ico">✨</span><span>技能商店</span></button>
+        </div>
+        <span class="eyebrow">STAR DODGE</span>
         <h1>星际躲避</h1>
-        <p>驾驶小飞船躲开陨石，收集能量晶体。<br>坚持越久，速度越快！</p>
-        <p class="hint">电脑：方向键 / WASD　手机：按住屏幕拖动</p>
+        <p class="tagline">躲开陨石，收集能量，坚持到最后。</p>
+        <div class="active-skill-strip">
+          <span class="active-skill-label">✨ 已启用技能</span>
+          <b id="homeSkills">无</b>
+        </div>
         <div class="difficulty-label">选择难度</div>
         <div class="difficulty-picker" role="group" aria-label="选择难度">
           <button class="difficulty-btn active" data-difficulty="easy">休闲</button>
@@ -56,20 +244,43 @@
           <button class="difficulty-btn" data-difficulty="nightmare">地狱</button>
         </div>
         <p id="difficultyDescription" class="hint">陨石较少、速度较慢，适合熟悉操作。</p>
+        <div class="tips">
+          <p><span class="tip-k">操作</span>方向键 / WASD　·　按住屏幕拖动</p>
+          <p><span class="tip-k">技能</span>❤ 回血　🛡 护盾　⚡ 激光　❄ 缓速　🧲 磁力　💥 星爆</p>
+        </div>
         <button id="startBtn">开始游戏</button>
       </section>
     </div>
     <div id="overOverlay" class="overlay hidden">
       <section class="card">
+        <span class="eyebrow">MISSION REPORT</span>
         <h1>任务结束</h1>
-        <p><span id="finalDifficulty" class="hint"></span></p>
-        <p>本次得分：<strong id="finalScore" style="color:#63f3ff;font-size:28px">0</strong></p>
+        <p id="finalDifficulty" class="over-diff"></p>
+        <div class="final-score">
+          <span>本次得分</span>
+          <strong id="finalScore">0</strong>
+        </div>
         <p id="recordText" class="hint"></p>
-        <button id="restartBtn">按当前难度再来一局</button>
+        <button id="restartBtn">再来一局</button>
         <button id="changeDifficultyBtn" class="secondary">更换难度</button>
       </section>
     </div>
-    <div class="touch-tip">躲避红色陨石 · 收集金色晶体</div>
+    <div id="shopOverlay" class="overlay hidden">
+      <section class="card shop-card">
+        <header class="shop-head">
+          <div>
+            <span class="eyebrow">SKILL BAY</span>
+            <h1>技能商店</h1>
+          </div>
+          <div class="shop-balance"><span>💎 晶石</span><b id="shopGems">0</b></div>
+        </header>
+        <p class="shop-sub">购买并装备技能，开局自动生效；技能可用晶石升级，局内效果也可继续叠加。</p>
+        <div id="skillList" class="skill-list"></div>
+        <p class="hint shop-tip">购买的技能每局自动启用；升级效果永久生效，并与局内随机技能叠加。</p>
+        <button id="closeShopBtn" class="secondary">返回主页面</button>
+      </section>
+    </div>
+    <div class="touch-tip">躲避红色陨石 · 收集晶体与随机技能</div>
   </main>
 
   <script>
@@ -80,6 +291,19 @@
       const scoreEl = document.querySelector('#score');
       const livesEl = document.querySelector('#lives');
       const bestEl = document.querySelector('#best');
+      const gemCountEl = document.querySelector('#gemCount');
+      const homeGemsEl = document.querySelector('#homeGems');
+      const shopGemsEl = document.querySelector('#shopGems');
+      const homeSkillsEl = document.querySelector('#homeSkills');
+      const shopOverlay = document.querySelector('#shopOverlay');
+      const shopBtn = document.querySelector('#shopBtn');
+      const closeShopBtn = document.querySelector('#closeShopBtn');
+      const skillListEl = document.querySelector('#skillList');
+      const shieldStatus = document.querySelector('#shieldStatus');
+      const laserStatus = document.querySelector('#laserStatus');
+      const slowStatus = document.querySelector('#slowStatus');
+      const magnetStatus = document.querySelector('#magnetStatus');
+      const toastEl = document.querySelector('#toast');
       const startOverlay = document.querySelector('#startOverlay');
       const overOverlay = document.querySelector('#overOverlay');
       const finalScoreEl = document.querySelector('#finalScore');
@@ -93,6 +317,8 @@
 
       let W = 0, H = 0, dpr = 1, last = 0, animationId;
       let running = false, score = 0, lives = 3, elapsed = 0, spawnTimer = 0, crystalTimer = 0;
+      let skillTimer = 0, shield = 0, laser = 0, laserCooldown = 0, slowTime = 0, magnetTime = 0, toastTimer = 0;
+      let shipLaserTimer = 0, shieldRegen = 0;
       let difficulty = 'easy';
       const difficultySettings = {
         easy: {
@@ -116,12 +342,200 @@
           rockSizeMin:10, rockSizeMax:25, rockDrift:130, bigChance:.45, extraChance:.55, extraAfter:6, tripleChance:.18, homingChance:.20
         }
       };
-      let best = Number(localStorage.getItem('star-dodge-best') || 0);
-      let rocks = [], crystals = [], particles = [], stars = [];
+      const SKILL_MAX_LEVEL = 5;
+      const skillCatalog = {
+        laser: {
+          name:'自动激光', icon:'⚡', price:25, color:'laser',
+          desc:'开局自动发射激光：小型陨石 1 发击碎，大型陨石需要 2 发。',
+          upgradeCosts:[30, 45, 65, 90]
+        },
+        shield: {
+          name:'全局护盾', icon:'🛡', price:30, color:'shield',
+          desc:'开局拥有 1 层护盾，抵挡一次撞击；护盾耗尽后自动恢复。',
+          upgradeCosts:[35, 50, 70, 95]
+        }
+      };
+      const laserLevelStats = [
+        { targets:1, interval:.55 },
+        { targets:2, interval:.48 },
+        { targets:3, interval:.42 },
+        { targets:4, interval:.36 },
+        { targets:5, interval:.30 }
+      ];
+      const shieldLevelStats = [
+        { regen:5 },
+        { regen:4.2 },
+        { regen:3.5 },
+        { regen:2.9 },
+        { regen:2.4 }
+      ];
+      function skillStats(id, level) {
+        const lv = Math.max(1, Math.min(SKILL_MAX_LEVEL, Math.floor(Number(level)) || 1));
+        if (id === 'laser') return laserLevelStats[lv - 1];
+        if (id === 'shield') return shieldLevelStats[lv - 1];
+        return {};
+      }
+      // 隐私模式等环境下 localStorage 可能抛错，统一兜底
+      const store = {
+        get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+      };
+      let gems = Math.max(0, Math.floor(Number(store.get('star-dodge-gems') || 0)) || 0);
+      let ownedSkills;
+      try { ownedSkills = new Set(JSON.parse(store.get('star-dodge-skills') || '[]')); }
+      catch (e) { ownedSkills = new Set(); }
+      const legacyOwnedShips = new Set();
+      try {
+        const legacy = JSON.parse(store.get('star-dodge-ships') || '[]');
+        if (Array.isArray(legacy)) legacy.forEach(id => legacyOwnedShips.add(id));
+      } catch (e) {}
+      ['laser','shield'].forEach(id => { if (legacyOwnedShips.has(id)) ownedSkills.add(id); });
+      ownedSkills.delete('default');
+      ownedSkills = new Set([...ownedSkills].filter(id => skillCatalog[id]));
+      let skillLevels = {};
+      try {
+        const parsedLevels = JSON.parse(store.get('star-dodge-skill-levels') || '{}');
+        if (parsedLevels && typeof parsedLevels === 'object' && !Array.isArray(parsedLevels)) skillLevels = parsedLevels;
+      } catch (e) { skillLevels = {}; }
+      Object.keys(skillLevels).forEach(id => { if (!ownedSkills.has(id) || !skillCatalog[id]) delete skillLevels[id]; });
+      ownedSkills.forEach(id => {
+        const lv = Math.floor(Number(skillLevels[id]));
+        skillLevels[id] = Number.isFinite(lv) && lv > 0 ? Math.min(SKILL_MAX_LEVEL, lv) : 1;
+      });
+      function getSkillLevel(id) {
+        if (!ownedSkills.has(id)) return 0;
+        return Math.max(1, Math.min(SKILL_MAX_LEVEL, Math.floor(Number(skillLevels[id])) || 1));
+      }
+      function upgradeCost(id, level) {
+        const costs = skillCatalog[id]?.upgradeCosts;
+        if (!costs || level >= SKILL_MAX_LEVEL) return Infinity;
+        return costs[Math.max(0, level - 1)];
+      }
+      let activeSkills = new Set([...ownedSkills]);
+      let hasSavedLoadout = false;
+      try {
+        const savedActive = JSON.parse(store.get('star-dodge-active-skills') || 'null');
+        if (Array.isArray(savedActive)) {
+          hasSavedLoadout = true;
+          activeSkills = new Set(savedActive.filter(id => ownedSkills.has(id)));
+        }
+      } catch (e) {}
+      const legacyEquipped = store.get('star-dodge-ship');
+      if (!hasSavedLoadout && (legacyOwnedShips.size || legacyEquipped)) {
+        activeSkills = new Set();
+        if (skillCatalog[legacyEquipped] && ownedSkills.has(legacyEquipped)) activeSkills.add(legacyEquipped);
+      }
+      let best = Number(store.get('star-dodge-best') || 0);
+      let rocks = [], crystals = [], skills = [], particles = [], beams = [], stars = [];
       const keys = new Set();
       const pointer = { active:false, x:0, y:0 };
       const ship = { x:0, y:0, r:17, speed:390, invincible:0 };
       bestEl.textContent = best;
+
+      function saveProgress() {
+        store.set('star-dodge-gems', gems);
+        store.set('star-dodge-skills', JSON.stringify([...ownedSkills]));
+        store.set('star-dodge-active-skills', JSON.stringify([...activeSkills]));
+        store.set('star-dodge-skill-levels', JSON.stringify(skillLevels));
+      }
+      function updateHome() {
+        homeGemsEl.textContent = gems;
+        shopGemsEl.textContent = gems;
+        gemCountEl.textContent = gems;
+        const names = [...activeSkills].map(id => {
+          const item = skillCatalog[id];
+          if (!item) return '';
+          const lv = getSkillLevel(id);
+          return lv > 1 ? `${item.name} Lv.${lv}` : item.name;
+        }).filter(Boolean);
+        homeSkillsEl.textContent = names.length ? names.join(' · ') : '无';
+      }
+      function skillIconSvg(id) {
+        const item = skillCatalog[id];
+        return `<span class="skill-symbol">${item?.icon || '✨'}</span>`;
+      }
+      function skillStatText(id, level) {
+        const stats = skillStats(id, level);
+        if (id === 'laser') return `同时攻击 ${stats.targets} 个目标 · 间隔 ${stats.interval.toFixed(2)}s`;
+        if (id === 'shield') return `破碎后 ${stats.regen.toFixed(1)} 秒恢复`;
+        return '';
+      }
+      function renderShop() {
+        shopGemsEl.textContent = gems;
+        homeGemsEl.textContent = gems;
+        skillListEl.innerHTML = Object.entries(skillCatalog).map(([id, item]) => {
+          const active = activeSkills.has(id);
+          const owned = ownedSkills.has(id);
+          const level = getSkillLevel(id);
+          let action;
+          if (!owned) {
+            const affordable = gems >= item.price;
+            action = `<span class="skill-price${affordable ? '' : ' short'}">💎 ${item.price}</span><button class="skill-buy buy${affordable ? '' : ' unaffordable'}" data-skill="${id}" data-action="buy">${affordable ? '购买' : '晶石不足'}</button>`;
+          } else {
+            const stateHtml = active
+              ? '<span class="skill-state">✓ 已启用</span>'
+              : `<button class="skill-buy equip" data-skill="${id}" data-action="enable">启用</button>`;
+            if (level >= SKILL_MAX_LEVEL) {
+              action = `<span class="skill-price">已满级</span>${stateHtml}`;
+            } else {
+              const cost = upgradeCost(id, level);
+              const canUpgrade = gems >= cost;
+              action = `<span class="skill-price${canUpgrade ? '' : ' short'}">💎 ${cost}</span><button class="skill-buy upgrade${canUpgrade ? '' : ' unaffordable'}" data-skill="${id}" data-action="upgrade">${canUpgrade ? '升级' : '晶石不足'}</button>${stateHtml}`;
+            }
+          }
+          const infoHtml = owned
+            ? `<p class="skill-stat">当前 Lv.${level}：${skillStatText(id, level)}</p>${level < SKILL_MAX_LEVEL ? `<p class="skill-next">下一级：${skillStatText(id, level + 1)}</p>` : ''}`
+            : `<p>${item.desc}</p>`;
+          return `<article class="skill-card${active ? ' active' : ''}${owned ? '' : ' locked'}" data-skill-card="${id}" data-level="${level}">
+            <div class="skill-icon ${item.color}">${skillIconSvg(id)}</div>
+            <div class="skill-info"><h3>${item.name}${owned ? `<span class="skill-level">Lv.${level}/${SKILL_MAX_LEVEL}</span>` : ''}</h3>${infoHtml}</div>
+            <div class="skill-meta">${action}</div>
+          </article>`;
+        }).join('');
+      }
+      skillListEl.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-skill]');
+        if (!btn) return;
+        const id = btn.dataset.skill;
+        const item = skillCatalog[id];
+        if (!item) return;
+        if (btn.dataset.action === 'buy') {
+          if (gems < item.price) { showToast(`晶石不足，还差 ${item.price - gems} 颗`); return; }
+          gems -= item.price;
+          ownedSkills.add(id);
+          activeSkills.add(id);
+          skillLevels[id] = Math.max(1, Math.floor(Number(skillLevels[id])) || 1);
+          saveProgress();
+          showToast(`已购买并启用：${item.name}`);
+        } else if (btn.dataset.action === 'enable') {
+          activeSkills.add(id);
+          saveProgress();
+          showToast(`已启用技能：${item.name}`);
+        } else if (btn.dataset.action === 'upgrade') {
+          if (!ownedSkills.has(id)) return;
+          const level = getSkillLevel(id);
+          if (level >= SKILL_MAX_LEVEL) { showToast('该技能已满级'); return; }
+          const cost = upgradeCost(id, level);
+          if (gems < cost) { showToast(`晶石不足，还差 ${cost - gems} 颗`); return; }
+          gems -= cost;
+          skillLevels[id] = level + 1;
+          saveProgress();
+          showToast(`${item.name} 升级至 Lv.${level + 1}`);
+        }
+        updateHome();
+        renderShop();
+      });
+      shopBtn.addEventListener('click', () => {
+        startOverlay.classList.add('hidden');
+        shopOverlay.classList.remove('hidden');
+        renderShop();
+      });
+      closeShopBtn.addEventListener('click', () => {
+        shopOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        updateHome();
+      });
+      updateHome();
 
       function selectDifficulty(value) {
         if (!difficultySettings[value]) return;
@@ -135,6 +549,7 @@
         startOverlay.classList.remove('hidden');
       });
 
+      let bgGradient = null;
       function resize() {
         const rect = gameBox.getBoundingClientRect();
         dpr = Math.min(devicePixelRatio || 1, 2);
@@ -144,7 +559,11 @@
         if (!ship.x) { ship.x = W / 2; ship.y = H - 80; }
         ship.x = Math.max(24, Math.min(W - 24, ship.x));
         ship.y = Math.max(50, Math.min(H - 30, ship.y));
-        if (!stars.length) makeStars();
+        makeStars();
+        bgGradient = ctx.createRadialGradient(W*.5,H*.8,0,W*.5,H*.8,H*.8);
+        bgGradient.addColorStop(0,'rgba(28,75,135,.18)');
+        bgGradient.addColorStop(1,'rgba(0,0,0,0)');
+        if (!running) draw();
       }
       function makeStars() {
         stars = Array.from({length: Math.floor(W * H / 9000) + 55}, () => ({
@@ -156,27 +575,63 @@
       function reset() {
         const settings = difficultySettings[difficulty];
         score = 0; lives = settings.lives; elapsed = 0; spawnTimer = settings.startDelay; crystalTimer = 1.4;
+        skillTimer = 4 + Math.random()*3; shield = activeSkills.has('shield') ? 1 : 0; shieldRegen = 0; laser = 0; laserCooldown = 0; slowTime = 0; magnetTime = 0; shipLaserTimer = .3;
         ship.speed = settings.shipSpeed;
-        rocks = []; crystals = []; particles = [];
+        rocks = []; crystals = []; skills = []; particles = []; beams = [];
         ship.x = W / 2; ship.y = H - 80; ship.invincible = 0;
-        updateHud();
+        toastEl.classList.remove('show');
+        updateHud(); updateStatus();
+      }
+      function setText(el, value) {
+        const text = String(value);
+        if (el.textContent !== text) el.textContent = text;
       }
       function updateHud() {
         const maxLives = difficultySettings[difficulty].lives;
-        scoreEl.textContent = Math.floor(score);
-        livesEl.textContent = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, maxLives - lives));
-        bestEl.textContent = best;
+        setText(scoreEl, Math.floor(score));
+        setText(gemCountEl, gems);
+        const hearts = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, maxLives - lives));
+        setText(livesEl, hearts);
+        setText(bestEl, best);
+      }
+      function setChip(el, text) {
+        el.classList.toggle('hidden', !text);
+        if (text) setText(el, text);
+      }
+      function updateStatus() {
+        const regen = activeSkills.has('shield') && shieldRegen > 0;
+        const shieldLabel = shield > 1 ? `🛡 护盾 x${shield}` : '🛡 护盾';
+        setChip(shieldStatus, shield > 0 ? shieldLabel : regen ? `🛡 恢复 ${shieldRegen.toFixed(1)}s` : '');
+        const laserLevel = getSkillLevel('laser');
+        const laserLabel = activeSkills.has('laser')
+          ? `⚡ 自动激光${laserLevel > 1 ? ` Lv.${laserLevel}` : ''}`
+          : (laser > 0 ? `⚡ 激光 ${laser.toFixed(1)}s` : '');
+        setChip(laserStatus, laserLabel);
+        setChip(slowStatus, slowTime > 0 ? `❄ 缓速 ${slowTime.toFixed(1)}s` : activeSkills.has('slow') ? '❄ 时空缓速' : '');
+        setChip(magnetStatus, magnetTime > 0 ? `🧲 磁力 ${magnetTime.toFixed(1)}s` : activeSkills.has('magnet') ? '🧲 晶石磁场' : '');
+      }
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1300);
       }
       function begin() {
-        reset(); running = true; startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
-        last = performance.now(); cancelAnimationFrame(animationId); animationId = requestAnimationFrame(loop);
+        reset();
+        running = true;
+        startOverlay.classList.add('hidden');
+        overOverlay.classList.add('hidden');
+        last = performance.now();
+        cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(loop);
       }
       function gameOver() {
         running = false;
+        toastEl.classList.remove('show');
         const final = Math.floor(score);
         const isNew = final > best;
-        if (isNew) { best = final; localStorage.setItem('star-dodge-best', best); }
-        updateHud(); finalScoreEl.textContent = final;
+        if (isNew) { best = final; store.set('star-dodge-best', best); }
+        updateHud(); updateHome(); finalScoreEl.textContent = final;
         finalDifficultyEl.textContent = `难度：${difficultySettings[difficulty].name}`;
         recordText.textContent = isNew ? '✨ 新纪录！你的名字将留在星海中。' : `最高纪录：${best} 分`;
         overOverlay.classList.remove('hidden');
@@ -186,9 +641,11 @@
       window.addEventListener('keydown', e => {
         if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','w','a','s','d','W','A','S','D'].includes(e.key)) e.preventDefault();
         keys.add(e.key.toLowerCase());
-        if (!running && e.key === 'Enter') begin();
+        if (!running && e.key === 'Enter' && !e.repeat && !e.target.closest('button') && shopOverlay.classList.contains('hidden')) begin();
       });
       window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+      window.addEventListener('blur', () => { keys.clear(); pointer.active = false; });
 
       function setPointer(e) {
         const rect = canvas.getBoundingClientRect();
@@ -206,7 +663,7 @@
         const r = homing ? 12 + Math.random()*5 : (big ? 26 + Math.random()*14 : settings.rockSizeMin + Math.random()*(settings.rockSizeMax - settings.rockSizeMin));
         const speedFactor = big ? .78 : 1;
         rocks.push({
-          x:r + Math.random()*(W-r*2), y:-r-10, r, big, homing,
+          x:r + Math.random()*(W-r*2), y:-r-10, r, big, homing, hp: big ? 2 : 1,
           vy:(settings.rockSpeed + Math.random()*75 + elapsed*settings.speedGrowth) * speedFactor,
           vx:(Math.random()-.5)*settings.rockDrift, rot:Math.random()*7, spin:(Math.random()-.5)*(big?1.8:2.8),
           hue:Math.random()*20+350
@@ -218,18 +675,99 @@
         crystals.push({ x:20+r+Math.random()*(W-40-2*r), y:-20, r, vy:100+Math.random()*50+elapsed*1.3, phase:Math.random()*Math.PI*2 });
         crystalTimer = settings.crystalMin + Math.random() * (settings.crystalMax - settings.crystalMin);
       }
+      function spawnSkill() {
+        const types = ['heart','heart','heart','shield','shield','laser','laser','slow','slow','magnet','magnet','bomb'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        const r = 14;
+        skills.push({ x:40+r+Math.random()*(W-80-2*r), y:-30, r, vy:80+Math.random()*35, type, phase:Math.random()*Math.PI*2 });
+      }
+      function applySkill(type) {
+        if (type === 'heart') {
+          const maxLives = difficultySettings[difficulty].lives;
+          if (lives < maxLives) { lives++; showToast('❤ 恢复 1 点生命'); }
+          else { score += 150; showToast('❤ 生命已满 +150 分'); }
+          burst(ship.x, ship.y, '#ff6d9e', 24);
+        } else if (type === 'shield') {
+          if (shield > 0) {
+            shield++;
+            showToast(`🛡 护盾强化至 x${shield}`);
+          } else {
+            shield = 1;
+            shieldRegen = 0;
+            showToast('🛡 护盾就绪');
+          }
+          burst(ship.x, ship.y, '#63f3ff', 26);
+        } else if (type === 'laser') {
+          const wasActive = laser > 0;
+          laser = laser + 8;
+          laserCooldown = 0;
+          showToast(wasActive ? `⚡ 激光延长至 ${laser.toFixed(1)} 秒` : '⚡ 激光武器启动');
+          burst(ship.x, ship.y, '#ffd76a', 26);
+        } else if (type === 'slow') {
+          const wasActive = slowTime > 0;
+          slowTime += 6;
+          showToast(wasActive ? `❄ 缓速延长至 ${slowTime.toFixed(1)} 秒` : '❄ 陨石减速 6 秒');
+          burst(ship.x, ship.y, '#9fd8ff', 26);
+        } else if (type === 'magnet') {
+          const wasActive = magnetTime > 0;
+          magnetTime += 8;
+          showToast(wasActive ? `🧲 磁力延长至 ${magnetTime.toFixed(1)} 秒` : '🧲 磁力吸取启动');
+          burst(ship.x, ship.y, '#ff9d6b', 26);
+        } else if (type === 'bomb') {
+          const cleared = rocks.length;
+          rocks.forEach(o => burst(o.x, o.y, '#ffd15c', 8));
+          rocks = [];
+          beams = [];
+          score += cleared * 15;
+          showToast(`💥 星爆清除 ${cleared} 颗陨石`);
+          burst(ship.x, ship.y, '#ffd15c', 32);
+        }
+        updateHud(); updateStatus();
+      }
       function burst(x, y, color, count=12) {
         for (let i=0;i<count;i++) {
           const a = Math.random()*Math.PI*2, s = Math.random()*130+35;
           particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.55+Math.random()*.45,max:.9,r:Math.random()*3+1,color});
         }
       }
-      function hit(a,b,extra=0) { const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy) < a.r+b.r+extra; }
+      function hit(a,b,extra=0) { const dx=a.x-b.x, dy=a.y-b.y; const d=a.r+b.r+extra; return dx*dx+dy*dy < d*d; }
+
+      // 同时向最近的若干颗陨石开火；返回命中的目标数
+      function fireBeams(count, damage, points, color) {
+        const targets = rocks
+          .map(o => ({ o, d:(o.x-ship.x)**2 + (o.y-ship.y)**2 }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, Math.max(1, count))
+          .map(t => t.o);
+        let fired = 0;
+        targets.forEach(target => {
+          const index = rocks.indexOf(target);
+          if (index < 0) return;
+          beams.push({ x1:ship.x, y1:ship.y-8, x2:target.x, y2:target.y, life:.16, max:.16 });
+          target.hp -= damage;
+          target.hitFlash = .14;
+          fired++;
+          if (target.hp <= 0) {
+            burst(target.x, target.y, color, 15);
+            score += points;
+            rocks.splice(index, 1);
+          } else {
+            burst(target.x, target.y, '#ffffff', 5);
+          }
+        });
+        return fired;
+      }
+      // 向最近的陨石开火；没有目标时返回 false
+      function fireBeam(damage, points, color) {
+        return fireBeams(1, damage, points, color) > 0;
+      }
 
       function update(dt) {
         const settings = difficultySettings[difficulty];
         elapsed += dt;
         score += dt * settings.scoreRate;
+        slowTime = Math.max(0, slowTime - dt);
+        magnetTime = Math.max(0, magnetTime - dt);
         const speed = ship.speed * (pointer.active ? .78 : 1);
         let dx = 0, dy = 0;
         if (keys.has('arrowleft') || keys.has('a')) dx -= 1;
@@ -240,48 +778,115 @@
         if (pointer.active) { ship.x += (pointer.x-ship.x)*Math.min(1,dt*9); ship.y += (pointer.y-ship.y)*Math.min(1,dt*9); }
         ship.x = Math.max(22,Math.min(W-22,ship.x)); ship.y = Math.max(48,Math.min(H-30,ship.y));
         ship.invincible = Math.max(0, ship.invincible-dt);
+        if (activeSkills.has('shield') && shield <= 0 && shieldRegen > 0) {
+          shieldRegen = Math.max(0, shieldRegen - dt);
+          if (shieldRegen === 0) {
+            shield = 1;
+            showToast('🛡 护盾已恢复');
+            burst(ship.x, ship.y, '#7cf7b4', 24);
+          }
+        }
 
+        skillTimer -= dt;
+        if (skillTimer <= 0) {
+          if (Math.random() < .72) spawnSkill();
+          skillTimer = 6 + Math.random()*5;
+        }
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
           spawnRock();
-          if (elapsed > 12 && Math.random() < settings.extraChance) spawnRock();
+          if (elapsed > settings.extraAfter) {
+            if (Math.random() < settings.extraChance) spawnRock();
+            if (Math.random() < settings.tripleChance) spawnRock();
+          }
           spawnTimer = Math.max(settings.spawnMin, settings.spawnBase - elapsed*.009) * (.72+Math.random()*.55);
         }
         crystalTimer -= dt;
         if (crystalTimer <= 0) spawnCrystal();
+        const rockFactor = slowTime > 0 ? .42 : 1;
         rocks.forEach(o => {
-          o.y += o.vy*dt;
-          o.x += o.vx*dt;
+          o.y += o.vy*rockFactor*dt;
+          o.x += o.vx*rockFactor*dt;
           if (o.homing) {
-            o.x += (ship.x - o.x) * Math.min(1, dt*.85);
+            o.x += (ship.x - o.x) * Math.min(1, dt*.85*rockFactor);
             o.x = Math.max(o.r, Math.min(W-o.r, o.x));
           }
-          o.rot += o.spin*dt;
+          if (o.hitFlash > 0) o.hitFlash = Math.max(0, o.hitFlash - dt);
+          o.rot += o.spin*rockFactor*dt;
         });
         crystals.forEach(o => { o.y += o.vy*dt; o.phase += dt*4; });
+        skills.forEach(o => { o.y += o.vy*dt; o.phase += dt*3; });
+        if (magnetTime > 0) {
+          [crystals, skills].forEach(list => list.forEach(o => {
+            const pdx = ship.x - o.x, pdy = ship.y - o.y;
+            const dist = Math.hypot(pdx, pdy);
+            if (dist > 2) {
+              const step = Math.min(dist, 360*dt);
+              o.x += pdx/dist*step; o.y += pdy/dist*step;
+            }
+          }));
+        }
         stars.forEach(s => { s.y += s.s*dt*(1+elapsed/90); if (s.y>H+3) { s.y=-3; s.x=Math.random()*W; } });
+
+        if (laser > 0) {
+          laser = Math.max(0, laser - dt);
+          laserCooldown -= dt;
+          // 道具激光：任何陨石一击即碎
+          if (laserCooldown <= 0 && fireBeam(Infinity, 20, '#9ef8ff')) laserCooldown = .30;
+        } else {
+          laserCooldown = 0;
+        }
+        if (activeSkills.has('laser')) {
+          shipLaserTimer -= dt;
+          if (shipLaserTimer <= 0) {
+            const laserStats = skillStats('laser', getSkillLevel('laser'));
+            if (fireBeams(laserStats.targets, 1, 15, '#ffb15c')) shipLaserTimer = laserStats.interval;
+          }
+        }
+        beams.forEach(b => { b.life -= dt; b.x1 = ship.x; b.y1 = ship.y-8; });
+        beams = beams.filter(b => b.life > 0);
 
         for (let i=rocks.length-1;i>=0;i--) {
           const o=rocks[i];
           if (o.y-o.r>H+20) { rocks.splice(i,1); continue; }
           if (ship.invincible<=0 && hit(ship,o,-3)) {
-            rocks.splice(i,1); lives--; ship.invincible=1.1; burst(ship.x,ship.y,'#ff668e',20); updateHud();
+            rocks.splice(i,1);
+            if (shield > 0) {
+              shield--;
+              if (shield > 0) {
+                showToast(`🛡 护盾抵挡了撞击，还剩 x${shield}`);
+              } else if (activeSkills.has('shield')) {
+                shieldRegen = skillStats('shield', getSkillLevel('shield')).regen;
+                showToast(`🛡 护盾破碎，${shieldRegen.toFixed(1)} 秒后恢复`);
+              } else {
+                showToast('🛡 护盾抵挡了撞击');
+              }
+              ship.invincible=.8; burst(ship.x,ship.y,'#63f3ff',28);
+            } else {
+              lives--; ship.invincible=1.1; burst(ship.x,ship.y,'#ff668e',20);
+            }
+            updateHud(); updateStatus();
             if (lives<=0) { gameOver(); return; }
           }
         }
         for (let i=crystals.length-1;i>=0;i--) {
           const o=crystals[i];
           if (o.y-o.r>H+20) { crystals.splice(i,1); continue; }
-          if (hit(ship,o,4)) { crystals.splice(i,1); score += 80; burst(o.x,o.y,'#ffe27a',16); updateHud(); }
+          if (hit(ship,o,4)) { crystals.splice(i,1); score += 80; gems++; saveProgress(); burst(o.x,o.y,'#ffe27a',16); updateHud(); }
+        }
+        for (let i=skills.length-1;i>=0;i--) {
+          const o=skills[i];
+          if (o.y-o.r>H+20) { skills.splice(i,1); continue; }
+          if (hit(ship,o,4)) { skills.splice(i,1); applySkill(o.type); }
         }
         particles.forEach(p => { p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=60*dt; p.life-=dt; });
         particles = particles.filter(p=>p.life>0);
-        updateHud();
+        updateHud(); updateStatus();
       }
 
       function drawBackground() {
         ctx.clearRect(0,0,W,H);
-        const g=ctx.createRadialGradient(W*.5,H*.8,0,W*.5,H*.8,H*.8); g.addColorStop(0,'rgba(28,75,135,.18)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle=bgGradient; ctx.fillRect(0,0,W,H);
         stars.forEach(s => { ctx.globalAlpha=s.a*(.65+.35*Math.sin(elapsed*2+s.x)); ctx.fillStyle='#d5f5ff'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); }); ctx.globalAlpha=1;
       }
       function drawRock(o) {
@@ -297,28 +902,111 @@
         ctx.fillStyle=grad;
         ctx.beginPath();
         for(let i=0;i<9;i++){ const a=i/9*Math.PI*2; const rr=o.r*(.78+Math.sin(i*4.7+o.r)*.22); const x=Math.cos(a)*rr,y=Math.sin(a)*rr; i?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.closePath(); ctx.fill();
-        ctx.shadowBlur=0; ctx.fillStyle=o.homing ? 'rgba(35,6,60,.5)' : 'rgba(70,9,57,.45)'; ctx.beginPath(); ctx.arc(-o.r*.25,-o.r*.1,o.r*.18,0,7); ctx.arc(o.r*.26,o.r*.25,o.r*.12,0,7); ctx.fill(); ctx.restore();
+        ctx.shadowBlur=0; ctx.fillStyle=o.homing ? 'rgba(35,6,60,.5)' : 'rgba(70,9,57,.45)'; ctx.beginPath(); ctx.arc(-o.r*.25,-o.r*.1,o.r*.18,0,7); ctx.arc(o.r*.26,o.r*.25,o.r*.12,0,7); ctx.fill();
+        if (o.hitFlash > 0) { ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,o.r+4,0,Math.PI*2); ctx.stroke(); }
+        ctx.restore();
       }
       function drawCrystal(o) {
         ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(Math.sin(o.phase)*.22); ctx.shadowColor='#ffe678'; ctx.shadowBlur=22; ctx.fillStyle='#ffe778';
         ctx.beginPath(); ctx.moveTo(0,-o.r*1.35); ctx.lineTo(o.r*.78,-o.r*.15); ctx.lineTo(0,o.r*1.35); ctx.lineTo(-o.r*.78,-o.r*.15); ctx.closePath(); ctx.fill();
         ctx.shadowBlur=0; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(0,-o.r*1.05); ctx.lineTo(o.r*.27,-o.r*.15); ctx.lineTo(0,o.r*.55); ctx.lineTo(-o.r*.2,-o.r*.2); ctx.closePath(); ctx.fill(); ctx.restore();
       }
+      function drawSkill(o) {
+        const colors = { heart:'#ff6d9e', shield:'#63f3ff', laser:'#ffd76a', slow:'#9fd8ff', magnet:'#ff9d6b', bomb:'#ffd15c' };
+        const color = colors[o.type] || '#ffffff';
+        const pulse = 1 + .06*Math.sin(o.phase*2);
+        ctx.save(); ctx.translate(o.x,o.y); ctx.scale(pulse,pulse);
+        ctx.shadowColor = color; ctx.shadowBlur = 26;
+        ctx.fillStyle = 'rgba(5,10,28,.9)';
+        ctx.beginPath(); ctx.arc(0,0,o.r+5,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+        ctx.shadowBlur = 10;
+        if (o.type === 'heart') {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0,8);
+          ctx.bezierCurveTo(-14,-2,-9,-13,-2,-13);
+          ctx.bezierCurveTo(1,-13,0,-9,0,-8);
+          ctx.bezierCurveTo(0,-9,1,-13,3,-13);
+          ctx.bezierCurveTo(10,-13,14,-2,0,8);
+          ctx.fill();
+        } else if (o.type === 'shield') {
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0,-11); ctx.lineTo(10,-7); ctx.lineTo(9,2);
+          ctx.quadraticCurveTo(7,9,0,12); ctx.quadraticCurveTo(-7,9,-9,2);
+          ctx.lineTo(-10,-7); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = 'rgba(99,243,255,.2)'; ctx.fill();
+        } else if (o.type === 'laser') {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(2,-13); ctx.lineTo(-9,2); ctx.lineTo(-2,2); ctx.lineTo(-4,13); ctx.lineTo(9,-3); ctx.lineTo(2,-3);
+          ctx.closePath(); ctx.fill();
+        } else if (o.type === 'slow') {
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          for (let i=0;i<6;i++) {
+            const a = i*Math.PI/3;
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*11, Math.sin(a)*11); ctx.stroke();
+            const bx = Math.cos(a)*7, by = Math.sin(a)*7;
+            for (const s of [-1,1]) {
+              ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+Math.cos(a+s*.9)*4, by+Math.sin(a+s*.9)*4); ctx.stroke();
+            }
+          }
+        } else if (o.type === 'magnet') {
+          ctx.strokeStyle = color; ctx.lineWidth = 4.5; ctx.lineCap = 'butt';
+          ctx.beginPath();
+          ctx.moveTo(-7,-11); ctx.lineTo(-7,0);
+          ctx.arc(0,0,7,Math.PI,0,true);
+          ctx.lineTo(7,-11); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-9.5,-12,5,4); ctx.fillRect(4.5,-12,5,4);
+        } else {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (let i=0;i<16;i++) {
+            const a = i*Math.PI/8 - Math.PI/2;
+            const rr = i%2 === 0 ? 12 : 5;
+            const x=Math.cos(a)*rr, y=Math.sin(a)*rr;
+            i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+          }
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      function drawBeams() {
+        beams.forEach(b => {
+          const a = Math.max(0, b.life/b.max);
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.strokeStyle = '#9ef8ff'; ctx.lineWidth = 3; ctx.shadowColor = '#63f3ff'; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.moveTo(b.x1,b.y1); ctx.lineTo(b.x2,b.y2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(b.x1,b.y1); ctx.lineTo(b.x2,b.y2); ctx.stroke();
+          ctx.restore();
+        });
+        ctx.globalAlpha = 1;
+      }
       function drawShip() {
+        const shipStyle = { body:'#55e8ff', core:'#e9ffff', glow:'#63f3ff' };
         ctx.save(); ctx.translate(ship.x,ship.y); ctx.globalAlpha=ship.invincible>0 ? (.5+.5*Math.sin(elapsed*25)) : 1;
-        ctx.shadowColor='#63f3ff'; ctx.shadowBlur=23;
-        ctx.fillStyle='#55e8ff'; ctx.beginPath(); ctx.moveTo(0,-23); ctx.lineTo(17,16); ctx.lineTo(0,11); ctx.lineTo(-17,16); ctx.closePath(); ctx.fill();
-        ctx.fillStyle='#e9ffff'; ctx.beginPath(); ctx.moveTo(0,-15); ctx.lineTo(7,8); ctx.lineTo(0,5); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill();
-        ctx.shadowColor='#ffb24d'; ctx.shadowBlur=15; ctx.fillStyle='#ffcc57'; ctx.beginPath(); ctx.moveTo(-9,15); ctx.lineTo(-3,15); ctx.lineTo(-6,27); ctx.closePath(); ctx.moveTo(3,15); ctx.lineTo(9,15); ctx.lineTo(6,27); ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.shadowColor=shipStyle.glow; ctx.shadowBlur=23;
+        ctx.fillStyle=shipStyle.body; ctx.beginPath(); ctx.moveTo(0,-23); ctx.lineTo(17,16); ctx.lineTo(0,11); ctx.lineTo(-17,16); ctx.closePath(); ctx.fill();
+        ctx.fillStyle=shipStyle.core; ctx.beginPath(); ctx.moveTo(0,-15); ctx.lineTo(7,8); ctx.lineTo(0,5); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill();
+        ctx.shadowColor='#ffb24d'; ctx.shadowBlur=15; ctx.fillStyle='#ffcc57'; ctx.beginPath(); ctx.moveTo(-9,15); ctx.lineTo(-3,15); ctx.lineTo(-6,27); ctx.closePath(); ctx.moveTo(3,15); ctx.lineTo(9,15); ctx.lineTo(6,27); ctx.closePath(); ctx.fill();
+        if (shield > 0) {
+          ctx.strokeStyle = 'rgba(99,243,255,.8)'; ctx.lineWidth = 2;
+          ctx.shadowColor = '#63f3ff'; ctx.shadowBlur = 20;
+          ctx.beginPath(); ctx.arc(0,0,30+Math.sin(elapsed*4)*1.5,0,Math.PI*2); ctx.stroke();
+        }
+        ctx.restore();
       }
       function drawParticles() { particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.5+p.life),0,7);ctx.fill();});ctx.globalAlpha=1; }
-      function draw() { drawBackground(); crystals.forEach(drawCrystal); rocks.forEach(drawRock); drawParticles(); drawShip(); }
+      function draw() { drawBackground(); crystals.forEach(drawCrystal); skills.forEach(drawSkill); rocks.forEach(drawRock); drawParticles(); drawBeams(); drawShip(); }
       function loop(now) {
         if (!running) { draw(); return; }
-        const dt=Math.min(.035,(now-last)/1000); last=now; update(dt); draw();
+        const dt=Math.max(0, Math.min(.035,(now-last)/1000)); last=now; update(dt); draw();
         if (running) animationId=requestAnimationFrame(loop);
       }
-      resize(); draw();
+      resize();
     })();
   </script>
 </body>
